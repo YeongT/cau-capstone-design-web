@@ -471,7 +471,7 @@ dialog {
   border: 0;
 }
 .connection-sources legend { padding: 0; margin-bottom: 7px; color: var(--muted); font-size: 12px; }
-.connection-sources label, .demo-toggle {
+.connection-sources label {
   display: flex;
   align-items: center;
   min-width: 0;
@@ -484,7 +484,7 @@ dialog {
   color: var(--text);
   cursor: pointer;
 }
-.connection-sources label:has(input:checked), .demo-toggle[aria-checked="true"] {
+.connection-sources label:has(input:checked) {
   border-color: var(--teal);
   background: rgb(106 221 209 / 9%);
 }
@@ -500,11 +500,30 @@ dialog {
   accent-color: var(--teal);
 }
 .connection-sources input:focus-visible { outline: none; }
-.demo-toggle {
-  grid-column: 1 / -1;
-  justify-content: space-between;
-  text-align: start;
+.connection-footer {
+  margin-top: 16px;
+  padding-top: 9px;
+  border-top: 1px solid var(--edge);
 }
+.demo-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+.demo-toggle strong, .demo-toggle small { display: block; }
+.demo-toggle strong { font-size: 13px; }
+.demo-toggle small { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.demo-toggle:not(:disabled):hover strong { color: var(--teal); }
 .demo-toggle[aria-checked="true"] .switch-track { color: var(--teal); }
 .demo-toggle:disabled, .connection-sources label:has(input:disabled) { cursor: not-allowed; }
 .demo-toggle:disabled { color: var(--muted); }

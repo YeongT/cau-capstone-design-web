@@ -188,13 +188,7 @@
         <span><strong>무선 Wi-Fi</strong><small>자동 검색</small></span>
         <span class="connection-request-count" id="wireless-request-count" hidden></span>
       </label>
-      <button class="demo-toggle" id="demo-toggle" type="button" role="switch" aria-label="데모 모드"
-        aria-checked="false" aria-describedby="demo-mode-description" disabled>
-        <span><strong>데모 모드</strong><small id="demo-mode-description">ESP32 없이 가상 센서 데이터 보기</small></span>
-        <span class="switch-track" aria-hidden="true"></span>
-      </button>
     </fieldset>
-    <p class="connection-mode-feedback" id="demo-mode-feedback" role="status" hidden></p>
 
     <section class="connection-body" id="connection-usb" aria-label="유선 연결" hidden>
       <div class="connection-state" id="usb-connection-state" data-tone="waiting" role="status" aria-atomic="true">
@@ -249,6 +243,14 @@
         <p class="connection-status" id="wireless-status" role="status"></p>
       </details>
     </section>
+    <footer class="connection-footer">
+      <button class="demo-toggle" id="demo-toggle" type="button" role="switch" aria-label="데모 모드"
+        aria-checked="false" aria-describedby="demo-mode-description" disabled>
+        <span><strong>데모 모드</strong><small id="demo-mode-description">ESP32 없이 가상 센서 데이터 보기</small></span>
+        <span class="switch-track" aria-hidden="true"></span>
+      </button>
+      <p class="connection-mode-feedback" id="demo-mode-feedback" role="status" hidden></p>
+    </footer>
 
   </dialog>
 
