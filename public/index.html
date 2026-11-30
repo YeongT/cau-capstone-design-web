@@ -57,14 +57,20 @@
         <article class="signal" aria-labelledby="acc-title">
           <div class="signal-top">
             <h3 id="acc-title">가속도 <span class="unit">g</span></h3>
-            <dl class="axis-values">
-              <div><dt class="axis axis-x">X</dt><dd id="acc-x">—</dd></div>
-              <div><dt class="axis axis-y">Y</dt><dd id="acc-y">—</dd></div>
-              <div><dt class="axis axis-z">Z</dt><dd id="acc-z">—</dd></div>
-            </dl>
+            <div class="axis-values" id="acc-axes" role="group" aria-label="가속도 표시 축">
+              <button class="axis-toggle" type="button" aria-pressed="true" aria-label="X축" aria-describedby="acc-x">
+                <span class="axis axis-x">X</span><span id="acc-x">—</span>
+              </button>
+              <button class="axis-toggle" type="button" aria-pressed="true" aria-label="Y축" aria-describedby="acc-y">
+                <span class="axis axis-y">Y</span><span id="acc-y">—</span>
+              </button>
+              <button class="axis-toggle" type="button" aria-pressed="true" aria-label="Z축" aria-describedby="acc-z">
+                <span class="axis axis-z">Z</span><span id="acc-z">—</span>
+              </button>
+            </div>
           </div>
           <div class="plot">
-            <canvas id="acc-chart" role="img" aria-label="가속도 X, Y, Z축의 최근 10초 그래프"></canvas>
+            <canvas id="acc-chart" role="img" aria-label="가속도 최근 10초 그래프"></canvas>
             <p class="plot-note" id="acc-empty">장치 연결을 기다리는 중입니다.</p>
           </div>
         </article>
@@ -72,14 +78,20 @@
         <article class="signal" aria-labelledby="gyro-title">
           <div class="signal-top">
             <h3 id="gyro-title">각속도 <span class="unit">deg/s</span></h3>
-            <dl class="axis-values">
-              <div><dt class="axis axis-x">X</dt><dd id="gyro-x">—</dd></div>
-              <div><dt class="axis axis-y">Y</dt><dd id="gyro-y">—</dd></div>
-              <div><dt class="axis axis-z">Z</dt><dd id="gyro-z">—</dd></div>
-            </dl>
+            <div class="axis-values" id="gyro-axes" role="group" aria-label="각속도 표시 축">
+              <button class="axis-toggle" type="button" aria-pressed="true" aria-label="X축" aria-describedby="gyro-x">
+                <span class="axis axis-x">X</span><span id="gyro-x">—</span>
+              </button>
+              <button class="axis-toggle" type="button" aria-pressed="true" aria-label="Y축" aria-describedby="gyro-y">
+                <span class="axis axis-y">Y</span><span id="gyro-y">—</span>
+              </button>
+              <button class="axis-toggle" type="button" aria-pressed="true" aria-label="Z축" aria-describedby="gyro-z">
+                <span class="axis axis-z">Z</span><span id="gyro-z">—</span>
+              </button>
+            </div>
           </div>
           <div class="plot">
-            <canvas id="gyro-chart" role="img" aria-label="각속도 X, Y, Z축의 최근 10초 그래프"></canvas>
+            <canvas id="gyro-chart" role="img" aria-label="각속도 최근 10초 그래프"></canvas>
             <p class="plot-note" id="gyro-empty">장치 연결을 기다리는 중입니다.</p>
           </div>
         </article>

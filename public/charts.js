@@ -13,8 +13,8 @@ function normalize(sample, timeKey, valueKey) {
   }
 }
 
-function yRange(points, minimum) {
-  const values = points.flatMap(point => point?.values ?? [])
+function yRange(points, minimum, visibleAxes) {
+  const values = points.flatMap(point => point?.values.filter((_, axis) => visibleAxes[axis]) ?? [])
   if (values.length === 0) return [-minimum, minimum]
   const min = Math.min(...values)
   const max = Math.max(...values)
@@ -59,13 +59,14 @@ function renderGrid(ctx, width, height, range) {
   return { left, top, plotWidth, plotHeight }
 }
 
-function renderLines(ctx, points, colors, area, [low, high]) {
+function renderLines(ctx, points, colors, visibleAxes, area, [low, high]) {
   const { left, top, plotWidth, plotHeight } = area
   ctx.save()
   ctx.beginPath()
   ctx.rect(left, top, plotWidth, plotHeight)
   ctx.clip()
   colors.forEach((color, axis) => {
+    if (!visibleAxes[axis]) return
     ctx.strokeStyle = color
     ctx.fillStyle = color
     ctx.lineWidth = 1.6
@@ -91,10 +92,11 @@ function renderLines(ctx, points, colors, area, [low, high]) {
   ctx.restore()
 }
 
-export function createChart(canvas, notice, { timeKey, valueKey, minimum }) {
+export function createChart(canvas, notice, { timeKey, valueKey, minimum, axisControls }) {
   const ctx = canvas.getContext('2d')
   const css = getComputedStyle(canvas)
   const colors = ['--teal', '--amber', '--lilac'].map(name => css.getPropertyValue(name).trim())
+  const visibleAxes = colors.map(() => true)
   let history = []
   let windowEnd = null
   let emptyMessage = ''
@@ -118,12 +120,14 @@ export function createChart(canvas, notice, { timeKey, valueKey, minimum }) {
       }
       return { fraction: 1 - Number(windowEnd - timestamp) / Number(WINDOW_US), values }
     })
-    const range = yRange(points, minimum)
+    const range = yRange(points, minimum, visibleAxes)
     const area = renderGrid(ctx, width, height, range)
-    const hasPoints = points.some(Boolean)
-    if (hasPoints) renderLines(ctx, points, colors, area, range)
+    const hasAxes = visibleAxes.some(Boolean)
+    const hasPoints = hasAxes && points.some(Boolean)
+    if (hasPoints) renderLines(ctx, points, colors, visibleAxes, area, range)
 
-    const text = history.length === 0 ? emptyMessage : '최근 10초에 표시할 DRDY 시각이 없습니다.'
+    const text = !hasAxes ? '표시할 축을 선택하세요.'
+      : history.length === 0 ? emptyMessage : '최근 10초에 표시할 DRDY 시각이 없습니다.'
     if (notice.textContent !== text) notice.textContent = text
     notice.hidden = hasPoints || !text
   }
@@ -132,6 +136,13 @@ export function createChart(canvas, notice, { timeKey, valueKey, minimum }) {
     if (frame === undefined) frame = requestAnimationFrame(render)
   }
 
+  axisControls.forEach((button, axis) => {
+    button.addEventListener('click', () => {
+      visibleAxes[axis] = !visibleAxes[axis]
+      button.setAttribute('aria-pressed', String(visibleAxes[axis]))
+      scheduleRender()
+    })
+  })
   new ResizeObserver(scheduleRender).observe(canvas)
   return {
     sample(sample, end) {

@@ -202,14 +202,36 @@ h3 { font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
   gap: 8px 12px;
   padding-inline: 4px;
 }
-.signal-top h3, .axis-values > div { display: flex; align-items: baseline; gap: 6px; }
+.signal-top h3 { display: flex; align-items: baseline; gap: 6px; }
 .unit { color: var(--muted); font: 400 12px var(--mono); }
 .axis-values {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(4.6em, auto));
-  gap: 7px 14px;
+  display: flex;
+  max-width: 100%;
+  gap: 6px;
   font: 500 12px var(--mono);
   font-variant-numeric: tabular-nums;
+}
+.axis-toggle {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 36px;
+  gap: 5px;
+  padding: 0 7px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--plot);
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.axis-toggle:hover { border-color: var(--muted); }
+.axis-toggle[aria-pressed="false"] { background: transparent; color: var(--muted); }
+.axis-toggle[aria-pressed="false"] .axis { color: inherit; text-decoration: line-through; }
+.axis-toggle span:last-child { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 460px) {
+  .axis-values { gap: 4px; font-size: 11px; }
+  .axis-toggle { padding-inline: 5px; }
 }
 .axis { font-weight: 800; }
 .axis-x { color: var(--teal); }

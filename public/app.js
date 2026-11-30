@@ -62,10 +62,10 @@ const USB_DEVICE_LABEL = {
 }
 
 const acceleration = createChart(get('acc-chart'), get('acc-empty'), {
-  timeKey: 'accDrdyUs', valueKey: 'accG', minimum: 1,
+  timeKey: 'accDrdyUs', valueKey: 'accG', axisControls: get('acc-axes').querySelectorAll('button'), minimum: 1,
 })
 const gyroscope = createChart(get('gyro-chart'), get('gyro-empty'), {
-  timeKey: 'gyroDrdyUs', valueKey: 'gyroDegS', minimum: 10,
+  timeKey: 'gyroDrdyUs', valueKey: 'gyroDegS', axisControls: get('gyro-axes').querySelectorAll('button'), minimum: 10,
 })
 const charts = [acceleration, gyroscope]
 const numberFormat = new Intl.NumberFormat('ko-KR')
