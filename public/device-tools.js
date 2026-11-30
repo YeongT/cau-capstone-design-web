@@ -88,12 +88,15 @@ function formatOffset(offset) {
     ? withUnit(value / 1e6, '초', decimal) : withUnit(value, 'µs')
 }
 
-function connectionPhase({ online, linked, deviceState, phase, fresh }) {
-  if (!online) return '대시보드 수신기 재연결 중'
-  if (deviceState === 'restarting') return '장치 재시작 중'
-  if (fresh && PHASE[phase] && (linked || phase !== 'connected')) return PHASE[phase]
-  if (deviceState === 'handshake') return '장치 등록 중'
-  return linked ? '연결됨' : '장치 재연결 대기'
+function connectionPhase({ online, linked, deviceState, phase, age, fresh }) {
+  if (!online) return ['상태 확인 대기', 'waiting']
+  if (deviceState === 'restarting') return ['장치 재시작 중', 'waiting']
+  if (fresh && PHASE[phase] && (linked || phase !== 'connected')) {
+    return [PHASE[phase], phase === 'connected' ? 'live' : 'waiting']
+  }
+  if (deviceState === 'handshake') return ['장치 등록 중', 'waiting']
+  if (!linked) return [age === null ? '장치 연결 대기' : '장치 끊김 · 재연결 대기', 'waiting']
+  return age === null || fresh ? ['연결됨', 'live'] : ['하트비트 지연', 'warning']
 }
 
 function renderValues(values) {
@@ -105,6 +108,7 @@ function renderValues(values) {
 
 export function createDeviceDiagnostics() {
   const section = get('diagnostics')
+  const details = section.querySelector('details')
   let latest = null
   let sessionId = null
   let receivedAt = null
@@ -122,9 +126,12 @@ export function createDeviceDiagnostics() {
     const fresh = online && age !== null && age <= HEARTBEAT_FRESH_MS
     const syncAge = Number.isFinite(clockSync?.syncedAtMs) ? Math.max(0, now - clockSync.syncedAtMs) : null
     const offset = syncAge !== null && syncAge <= CLOCK_FRESH_MS ? clockSync.offsetUs : null
+    const [label, tone] = connectionPhase({ online, linked, deviceState, phase, age, fresh })
+    get('diagnostic-phase').dataset.tone = tone
+    get('diagnostic-heartbeat').dataset.tone = age !== null && !fresh ? 'warning' : ''
     renderValues({
-      'diagnostic-phase': connectionPhase({ online, linked, deviceState, phase, fresh }),
-      'diagnostic-heartbeat': age === null ? DASH : (fresh ? '' : '마지막 수신 ') + duration(age) + ' 전',
+      'diagnostic-phase': label,
+      'diagnostic-heartbeat': age === null ? DASH : duration(age) + ' 전',
       'diagnostic-retry': fresh && retryAt !== null && retryAt > now ? duration(retryAt - now) : DASH,
       'diagnostic-offset': formatOffset(offset),
       'diagnostic-rtt': withUnit(offset !== null ? clockSync.rttUs : null, 'µs'),
@@ -133,13 +140,14 @@ export function createDeviceDiagnostics() {
   }
 
   setInterval(renderAge, 1000)
-  return function renderDiagnostics(state, { wireless, ready, online: receiverOnline }) {
+  return function renderDiagnostics(state, { wireless, ready, serverStatus }) {
     if (state.demo || (!linked && ready) || (state.sessionId !== 0 && state.sessionId !== sessionId)) {
       latest = null
       sessionId = state.sessionId
     }
     linked = ready
-    online = receiverOnline
+    online = serverStatus === 'online'
+    const serverLabel = { connecting: '연결 중', online: '연결됨', offline: '재연결 중', localOnly: '로컬 주소 필요' }[serverStatus]
     deviceState = state.deviceState
     phase = state.diagnostics?.phase ?? null
     const capabilities = state.capabilities ?? []
@@ -147,13 +155,16 @@ export function createDeviceDiagnostics() {
     const diagnostics = latest ?? {}
     clockSync = ready ? state.clockSync : null
     const reported = Boolean(latest) || capabilities.some(name => ['diagnostics', 'heartbeat', 'clockSync'].includes(name))
-    section.hidden = !wireless || state.demo || !reported
+    section.hidden = !wireless || state.demo
+    details.hidden = !reported
     if (section.hidden) return
 
     receivedAt = diagnostics.receivedAtMs
     retryAt = phase === 'backoff' && diagnostics.retryMs > 0 && Number.isFinite(receivedAt)
       ? receivedAt + diagnostics.retryMs : null
+    get('diagnostic-server').dataset.tone = online ? 'live' : serverStatus === 'offline' ? 'warning' : 'waiting'
     renderValues({
+      'diagnostic-server': serverLabel,
       'diagnostic-capabilities': capabilities.map(name => CAPABILITY[name]).filter(Boolean).join(', ') || DASH,
       'diagnostic-link-error': LINK_ERROR[diagnostics.lastLinkError] ?? DASH,
       'diagnostic-wifi-reason': wifiReason(diagnostics.wifiReason),

@@ -370,7 +370,9 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 }
 .diagnostics-extra summary { color: var(--muted); font-size: 12px; cursor: pointer; }
 .diagnostics-extra[open] summary { color: var(--teal); }
-#diagnostic-phase { color: var(--teal); }
+.diagnostics dd[data-tone="live"] { color: var(--teal); }
+.diagnostics dd[data-tone="waiting"] { color: var(--amber); }
+.diagnostics dd[data-tone="warning"] { color: var(--warning); }
 
 dialog {
   width: min(100% - 36px, 385px);

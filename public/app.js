@@ -180,7 +180,7 @@ function updateControls() {
   const online = serverStatus === 'online'
   const ready = source !== 'usb' && online && ['idle', 'streaming'].includes(state.deviceState)
   const locked = !ready || Boolean(pending)
-  renderDiagnostics(state, { wireless, ready, online })
+  renderDiagnostics(state, { wireless, ready, serverStatus })
   calibration.render(state, { wireless, ready, pending: Boolean(pending) })
   settings.setDemo({
     active: source === 'demo',
@@ -301,7 +301,7 @@ function finish(message) {
 function onConnection(online) {
   serverStatus = online ? 'online' : 'offline'
   settings.pairing.setOnline(online)
-  get('server-label').textContent = online ? '서버 연결됨' : '서버 재연결 중'
+  get('server-label').textContent = online ? '웹 서버 연결됨' : '웹 서버 재연결 중'
   get('server-status').dataset.tone = online ? 'live' : 'waiting'
   if (!online) {
     if (pending) finish({ requestId: pending.requestId, error: 'disconnected' })
