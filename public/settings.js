@@ -250,12 +250,20 @@ function createPairingControls(dialog, send) {
   }
 }
 
-export function createConnectionSettings({ onSource, onDemoToggle, onConnectUsb, onDisconnectUsb, onPairing }) {
+export function createConnectionSettings({ onSource, onConnectUsb, onDisconnectUsb, onPairing }) {
   const dialog = get('connection-dialog')
   const pairing = createPairingControls(dialog, onPairing)
   const modes = [...dialog.querySelectorAll('input[name="connection-source"]')]
   const demoToggle = get('demo-toggle')
-  const demoFeedback = get('demo-mode-feedback')
+  const feedback = get('connection-mode-feedback')
+  const save = get('save-connection-settings')
+  const usbPanel = get('connection-usb')
+  const wirelessPanel = get('connection-wireless')
+  let appliedSource = 'wireless'
+  let lastPhysical = appliedSource
+  let draftSource = appliedSource
+  let draftPhysical = lastPhysical
+  let saveState = { online: false, busy: false, switching: false, error: null }
   const ip = get('receiver-ip')
   const endpoints = get('receiver-addresses')
   const endpoint = get('receiver-uri')
@@ -280,14 +288,53 @@ export function createConnectionSettings({ onSource, onDemoToggle, onConnectUsb,
           : 'ESP32는 펌웨어의 IMU_WEBSOCKET_URI에 지정한 주소로 접속합니다.'
   }
 
+  function renderDraft() {
+    const changed = draftSource !== appliedSource
+    const needsServer = draftSource === 'demo' || appliedSource === 'demo'
+    const offline = needsServer && !saveState.online
+    save.disabled = !changed || saveState.busy || offline
+    demoToggle.disabled = saveState.switching
+    demoToggle.setAttribute('aria-checked', String(draftSource === 'demo'))
+    for (const mode of modes) {
+      mode.checked = mode.value === draftSource
+      mode.disabled = saveState.switching
+    }
+    usbPanel.inert = changed
+    wirelessPanel.inert = changed
+    const detail = offline ? '웹 서버가 연결되면 저장할 수 있습니다.' : '저장하면 선택한 연결 방식이 적용됩니다.'
+    const message = saveState.switching ? '연결 방식을 바꾸는 중입니다.'
+      : changed ? saveState.error ?? detail : ''
+    if (feedback.textContent !== message) feedback.textContent = message
+    feedback.hidden = !message
+    feedback.dataset.tone = saveState.error && !saveState.switching ? 'error' : 'waiting'
+  }
+
+  function resetDraft() {
+    draftSource = appliedSource
+    draftPhysical = lastPhysical
+    renderDraft()
+  }
+
   get('connection-settings').addEventListener('click', () => {
+    resetDraft()
     dialog.showModal()
     pairing.focusIfRequested()
   })
+  dialog.addEventListener('close', resetDraft)
   for (const mode of modes) {
-    mode.addEventListener('change', () => { if (mode.checked) onSource(mode.value) })
+    mode.addEventListener('change', () => {
+      if (!mode.checked) return
+      draftPhysical = draftSource = mode.value
+      renderDraft()
+    })
   }
-  demoToggle.addEventListener('click', onDemoToggle)
+  demoToggle.addEventListener('click', () => {
+    draftSource = draftSource === 'demo' ? draftPhysical : 'demo'
+    renderDraft()
+  })
+  save.addEventListener('click', () => {
+    if (!save.disabled) onSource(draftSource)
+  })
   ip.addEventListener('input', () => {
     edited = ip.value !== ''
     renderAddress()
@@ -307,22 +354,21 @@ export function createConnectionSettings({ onSource, onDemoToggle, onConnectUsb,
   return {
     pairing,
     setSource(source) {
+      const syncDraft = !dialog.open || draftSource === appliedSource || draftSource === source
+      appliedSource = source
+      if (source !== 'demo') lastPhysical = source
       const wired = source === 'usb'
       const wireless = source === 'wireless'
       get('connection-mode-label').textContent = wired ? '유선 USB' : wireless ? '무선 Wi-Fi' : '데모 모드'
-      get('connection-usb').hidden = !wired
-      get('connection-wireless').hidden = !wireless
-      for (const mode of modes) mode.checked = mode.value === source
+      usbPanel.hidden = !wired
+      wirelessPanel.hidden = !wireless
       pairing.setMode(wireless)
+      if (syncDraft) resetDraft()
+      else renderDraft()
     },
-    setDemo({ active, online, busy, switching, error }) {
-      demoToggle.disabled = !online || busy
-      demoToggle.setAttribute('aria-checked', String(active))
-      for (const mode of modes) mode.disabled = switching || (active && busy)
-      const text = switching ? '연결 방식을 바꾸는 중입니다.' : error ?? ''
-      if (demoFeedback.textContent !== text) demoFeedback.textContent = text
-      demoFeedback.hidden = !text
-      demoFeedback.dataset.tone = error ? 'error' : 'waiting'
+    setSaveState(state) {
+      saveState = state
+      renderDraft()
     },
     setUsb(status, available) {
       const [heading, detail, tone] = available ? USB_STATUS[status] : USB_STATUS.unavailable

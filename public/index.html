@@ -250,7 +250,10 @@
         <span><strong>데모 모드</strong><small id="demo-mode-description">ESP32 없이 가상 센서 데이터 보기</small></span>
         <span class="switch-track" aria-hidden="true"></span>
       </button>
-      <p class="connection-mode-feedback" id="demo-mode-feedback" role="status" hidden></p>
+      <div class="connection-save-row">
+        <p class="connection-mode-feedback" id="connection-mode-feedback" role="status" hidden></p>
+        <button class="button primary" id="save-connection-settings" type="button" disabled>저장</button>
+      </div>
     </footer>
 
   </dialog>

@@ -92,7 +92,6 @@ const localHosts = new Set(['localhost', '127.0.0.1', '[::1]', '[::ffff:7f00:1]'
 const local = localHosts.has(window.location.hostname)
 const settings = createConnectionSettings({
   onSource: selectSource,
-  onDemoToggle: () => send('setDemo', { enabled: !state.demo }),
   onConnectUsb: () => serial.connect(),
   onDisconnectUsb: () => serial.disconnect(),
   onPairing: sendPairing,
@@ -139,9 +138,10 @@ function updateSource() {
 }
 
 function selectSource(next) {
-  if (state.demo) {
-    settings.setSource(source)
-    if (!pending) send('setDemo', { enabled: false }, next)
+  if (source === next || pending) return
+  if (next === 'demo' || state.demo) {
+    const enabled = next === 'demo'
+    send('setDemo', { enabled }, enabled ? undefined : next)
     return
   }
   physicalSource = next
@@ -182,8 +182,7 @@ function updateControls() {
   const locked = !ready || Boolean(pending)
   renderDiagnostics(state, { wireless, ready, serverStatus })
   calibration.render(state, { wireless, ready, pending: Boolean(pending) })
-  settings.setDemo({
-    active: source === 'demo',
+  settings.setSaveState({
     online,
     busy: Boolean(pending),
     switching: pending?.action === 'setDemo',

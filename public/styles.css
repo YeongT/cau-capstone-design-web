@@ -529,7 +529,15 @@ dialog {
 .demo-toggle[aria-checked="true"] .switch-track { color: var(--teal); }
 .demo-toggle:disabled, .connection-sources label:has(input:disabled) { cursor: not-allowed; }
 .demo-toggle:disabled { color: var(--muted); }
-.connection-dialog .connection-mode-feedback { margin-top: 8px; font-size: 12px; }
+.connection-save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+.connection-save-row button { flex: none; margin-inline-start: auto; }
+.connection-dialog .connection-mode-feedback { margin: 0; font-size: 12px; }
 .connection-mode-feedback[data-tone="error"] { color: var(--warning); }
 .connection-request-count {
   margin-inline-start: auto;
