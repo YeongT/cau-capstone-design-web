@@ -21,10 +21,12 @@ test('UART decoder joins chunks, ignores boot noise, and preserves hardware time
 test('opening and disconnecting serial releases the port and preserves source selection', async () => {
   const signals = new EventTarget()
   const statuses = []
+  const lines = []
+  const bootError = 'E (1024) imu: BMI088 initialization failed: ESP_ERR_INVALID_RESPONSE'
   let closed = false
   let portOptions
   const port = {
-    readable: new ReadableStream({ start(controller) { controller.enqueue(bytes(first + '\n')) } }),
+    readable: new ReadableStream({ start(controller) { controller.enqueue(bytes(bootError + '\r\n' + first + '\n')) } }),
     async open(options) { portOptions = options },
     async close() {
       assert.equal(this.readable.locked, false)
@@ -33,6 +35,7 @@ test('opening and disconnecting serial releases the port and preserves source se
   }
   const serial = createSerialInput({ requestPort: async () => port }, {
     onStatus(status) { statuses.push(status) },
+    onLine(line) { lines.push(line) },
     onSample(sample) { signals.dispatchEvent(new Event('sample')); assert.equal(sample.bmiTicks, 1208577) },
     onIdentity() {},
   })
@@ -43,6 +46,7 @@ test('opening and disconnecting serial releases the port and preserves source se
   await reading
   assert.equal(portOptions.baudRate, 115200)
   assert.deepEqual(statuses, ['selecting', 'waiting', 'receiving', 'closing', 'idle'])
+  assert.deepEqual(lines, [bootError, first])
   assert.equal(closed, true)
 })
 

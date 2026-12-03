@@ -6,7 +6,7 @@ const SAMPLE = new RegExp('^t_us=(\\d{1,20}) \\| ACC \\[g\\] ' + AXES +
   ' \\| GYRO \\[deg/s\\] ' + AXES + ' \\| bmi_ticks=(\\d{1,8}) acc_drdy_us=(\\d{1,20}|NA) gyro_drdy_us=(\\d{1,20}|NA)$')
 const IDENTITY = /(?:^| )imu: ([A-Za-z0-9_-]{1,16}) ready via (SPI|I2C)\b/
 
-export function createUartDecoder() {
+export function createUartDecoder(onLine) {
   const decoder = new TextDecoder()
   let remainder = ''
   let skipping = false
@@ -27,6 +27,7 @@ export function createUartDecoder() {
     const events = []
     for (const line of lines) {
       if (line.length > MAX_LINE_LENGTH) continue
+      onLine?.(line.endsWith('\r') ? line.slice(0, -1) : line)
       const identity = IDENTITY.exec(line)
       if (identity) {
         events.push({ type: 'identity', sensorModel: identity[1], sensorBus: identity[2] })
@@ -53,14 +54,14 @@ export function createUartDecoder() {
   }
 }
 
-export function createSerialInput(serial, { onStatus, onSample, onIdentity }) {
+export function createSerialInput(serial, { onStatus, onSample, onIdentity, onLine }) {
   let session
 
   async function read(current) {
     let port
     let opened = false
     let status = 'idle'
-    const decode = createUartDecoder()
+    const decode = createUartDecoder(onLine)
     try {
       port = await serial.requestPort()
       if (current.stopping) return

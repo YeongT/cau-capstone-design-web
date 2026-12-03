@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { WebSocket } from 'ws'
+import { demoAxes } from '../public/demo.js'
 import { createDevice } from './device.js'
 import { COMMAND_ID, DEFAULT_PERIOD_MS, SAMPLE_BYTES } from './protocol.js'
 
@@ -30,11 +31,7 @@ export function createDemo(options) {
       sample.writeBigUInt64LE(time - 150n, 13)
       sample.writeBigUInt64LE(time - 2200n, 21)
       sample.writeUInt32LE(Number(time * 32n / 1250n % 0x1000000n), 29)
-      const motion = [
-        0.7 * Math.sin(2 * seconds), 0.35 * Math.sin(3.7 * seconds), 1 + 0.15 * Math.cos(4 * seconds),
-        95 * Math.sin(2.1 * seconds), 48 * Math.sin(3.5 * seconds - 0.8), 65 * Math.cos(3.8 * seconds),
-      ]
-      motion.forEach((value, axis) => sample.writeFloatLE(value, 33 + axis * 4))
+      demoAxes(seconds).forEach((value, axis) => sample.writeFloatLE(value, 33 + axis * 4))
       socket.emit('message', sample, true)
     }
 

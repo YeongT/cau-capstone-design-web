@@ -7,6 +7,7 @@ const assets = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/charts.js', ['charts.js', 'text/javascript; charset=utf-8']],
   ['/connection.js', ['connection.js', 'text/javascript; charset=utf-8']],
+  ['/demo.js', ['demo.js', 'text/javascript; charset=utf-8']],
   ['/timeline.js', ['timeline.js', 'text/javascript; charset=utf-8']],
   ['/serial.js', ['serial.js', 'text/javascript; charset=utf-8']],
   ['/settings.js', ['settings.js', 'text/javascript; charset=utf-8']],

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121c25">
   <title>캡스톤 웨어러블</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script type="module" src="/app.js"></script>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body class="dashboard">
   <header class="topbar">
@@ -20,6 +20,7 @@
           연결 설정 <span id="connection-mode-label">무선 Wi-Fi</span>
           <span class="pairing-badge" id="pairing-count" role="status" hidden></span>
         </button>
+        <button class="connection-trigger" id="open-serial-monitor" type="button" aria-haspopup="dialog" aria-controls="serial-monitor" hidden>시리얼 모니터</button>
         <span class="server-status" id="server-status" data-tone="waiting" role="status">
           <span class="status-light" aria-hidden="true"></span><span id="server-label">웹 서버 연결 중</span>
         </span>
@@ -190,6 +191,7 @@
         <span class="connection-request-count" id="wireless-request-count" hidden></span>
       </label>
     </fieldset>
+    <p class="connection-body" id="hosted-receiver-note" hidden>무선 연결은 ESP32와 같은 네트워크에서 로컬 수신기를 실행해야 합니다.</p>
 
     <section class="connection-body" id="connection-usb" aria-label="유선 연결" hidden>
       <div class="connection-state" id="usb-connection-state" data-tone="waiting" role="status" aria-atomic="true">
@@ -256,6 +258,20 @@
       </div>
     </footer>
 
+  </dialog>
+
+  <dialog class="serial-monitor" id="serial-monitor" closedby="closerequest" aria-labelledby="serial-monitor-title">
+    <header class="dialog-header">
+      <h2 id="serial-monitor-title">시리얼 모니터</h2>
+      <form method="dialog">
+        <button class="dialog-dismiss" type="submit" aria-label="시리얼 모니터 닫기" autofocus></button>
+      </form>
+    </header>
+    <div class="serial-monitor-meta">
+      <span id="serial-monitor-status" role="status">포트 선택 대기</span>
+      <span>115200 baud · 최근 300줄</span>
+    </div>
+    <pre id="serial-log" class="serial-log" role="region" aria-label="USB 시리얼 로그" tabindex="0"></pre>
   </dialog>
 
   <dialog class="calibration-dialog" id="calibration-dialog" closedby="closerequest" aria-labelledby="calibration-title">

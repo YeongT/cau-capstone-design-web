@@ -1,5 +1,6 @@
 import { createChart } from './charts.js'
 import { connectLive } from './connection.js'
+import { createBrowserDemo } from './demo.js'
 import { createSerialInput } from './serial.js'
 import { createConnectionSettings } from './settings.js'
 import { timelineAt } from './timeline.js'
@@ -72,40 +73,67 @@ const numberFormat = new Intl.NumberFormat('ko-KR')
 const periodInput = get('period')
 const rebootDialog = get('reboot-dialog')
 const confirmReboot = get('confirm-reboot')
+const serialMonitorButton = get('open-serial-monitor')
+const serialMonitor = get('serial-monitor')
+const serialLog = get('serial-log')
+const serialLines = []
+let serialLogFrame = null
 const renderDiagnostics = createDeviceDiagnostics()
 const calibration = createCalibrationControls(calibrationAction => send('calibrate', { type: 'command', calibrationAction }))
 
+const localHosts = new Set(['localhost', '127.0.0.1', '[::1]', '[::ffff:7f00:1]'])
+const local = localHosts.has(window.location.hostname)
+
 let state = OFFLINE
-let serverStatus = 'connecting'
+let serverStatus = local ? 'connecting' : 'online'
 let pending
 let feedback
 let nextRequestId = 1
 let previousPeriod = null
 let timeline = null
 let lastUsbReadTime = null
-let physicalSource = 'wireless'
+let physicalSource = local ? 'wireless' : 'usb'
 let source = physicalSource
 let usbStatus = 'idle'
 let usbIdentity = null
 
-const localHosts = new Set(['localhost', '127.0.0.1', '[::1]', '[::ffff:7f00:1]'])
-const local = localHosts.has(window.location.hostname)
+if (!local) {
+  get('mode-wireless').closest('label').hidden = true
+  get('hosted-receiver-note').hidden = false
+  get('server-status').hidden = true
+}
 const settings = createConnectionSettings({
   onSource: selectSource,
   onConnectUsb: () => serial.connect(),
   onDisconnectUsb: () => serial.disconnect(),
   onPairing: sendPairing,
 })
-const serial = createSerialInput(local ? navigator.serial : null, {
+const serial = createSerialInput(window.isSecureContext ? navigator.serial : null, {
   onStatus(status) {
     usbStatus = status
     settings.setUsb(status, serial.available)
+    const connected = status === 'waiting' || status === 'receiving'
+    get('serial-monitor-status').textContent = connected ? 'USB 연결됨' : USB_DEVICE_LABEL[status][0]
+    if (status === 'waiting') {
+      serialLines.length = 0
+      renderSerialLog()
+    }
     if (source === 'usb') {
       if (!['waiting', 'receiving'].includes(status)) {
         usbIdentity = null
         resetSamples()
       }
       renderState()
+    }
+  },
+  onLine(line) {
+    serialLines.push(line.replace(/\x1b\[[0-9;]*m/g, ''))
+    if (serialLines.length > 300) serialLines.shift()
+    if (serialMonitor.open && serialLogFrame === null) {
+      serialLogFrame = requestAnimationFrame(() => {
+        serialLogFrame = null
+        renderSerialLog()
+      })
     }
   },
   onSample(sample) {
@@ -123,6 +151,18 @@ const serial = createSerialInput(local ? navigator.serial : null, {
 settings.setUsb(usbStatus, serial.available)
 settings.setWireless(state)
 settings.setSource(source)
+
+function renderSerialLog(follow = false) {
+  if (!serialMonitor.open) return
+  const nearBottom = serialLog.scrollHeight - serialLog.clientHeight - serialLog.scrollTop <= 24
+  serialLog.textContent = serialLines.length ? serialLines.join('\n') : 'USB로 받은 메시지가 여기에 표시됩니다.'
+  if (follow || nearBottom) serialLog.scrollTop = serialLog.scrollHeight
+}
+
+serialMonitorButton.addEventListener('click', () => {
+  serialMonitor.showModal()
+  renderSerialLog(true)
+})
 
 function updateSource() {
   const next = state.demo ? 'demo' : physicalSource
@@ -142,18 +182,24 @@ function selectSource(next) {
   if (next === 'demo' || state.demo) {
     const enabled = next === 'demo'
     send('setDemo', { enabled }, enabled ? undefined : next)
-    return
+    if (!pending) return
+  } else {
+    physicalSource = next
+    if (updateSource()) renderState()
   }
-  physicalSource = next
-  if (updateSource()) renderState()
+  if (next === 'usb') {
+    // The COM chooser needs the user activation from the Save click.
+    const requestedUsb = Boolean(serial.connect())
+    if (pending) pending.requestedUsb = requestedUsb
+  }
 }
 
 function emptyChartMessage() {
   if (source === 'usb') {
+    if (usbStatus === 'selecting') return 'USB 포트를 선택하세요.'
     return usbStatus === 'receiving' || usbStatus === 'waiting'
       ? 'USB 센서 샘플을 기다리는 중입니다.' : '연결 설정에서 USB 포트를 연결하세요.'
   }
-  if (serverStatus === 'localOnly') return '서버를 실행한 PC에서 신호를 볼 수 있습니다.'
   if (serverStatus === 'connecting') return '서버에 연결하는 중입니다.'
   if (serverStatus !== 'online') return '서버가 다시 연결되면 신호를 표시합니다.'
   if (state.deviceState === 'streaming') return '첫 샘플을 기다리는 중입니다.'
@@ -164,7 +210,6 @@ function emptyChartMessage() {
 
 function guide() {
   if (source === 'usb') return '유선 모드에서 USB 센서 데이터를 표시합니다. 장치 제어는 무선 모드에서 사용할 수 있습니다.'
-  if (serverStatus === 'localOnly') return '서버를 실행한 PC에서 로컬 주소로 여세요.'
   if (serverStatus === 'connecting') return '서버에 연결하는 중입니다.'
   if (serverStatus !== 'online') return '서버에 다시 연결하는 중입니다.'
   if (ISSUE_MESSAGE[state.issue]) return ISSUE_MESSAGE[state.issue]
@@ -206,6 +251,7 @@ function updateControls() {
 
 function renderState() {
   const wired = source === 'usb'
+  serialMonitorButton.hidden = !wired || !serial.available
   const [deviceLabel, deviceTone] = wired ? USB_DEVICE_LABEL[usbStatus] : DEVICE_LABEL[state.deviceState]
   const activeUsb = ['waiting', 'receiving'].includes(usbStatus)
   get('device-name').textContent = wired ? (activeUsb ? 'USB 시리얼' : DASH) : state.deviceName ?? DASH
@@ -284,9 +330,10 @@ function applyState(message) {
 
 function finish(message) {
   if (!pending || pending.requestId !== message.requestId) return
-  const { action, timer } = pending
+  const { action, timer, requestedUsb } = pending
   clearTimeout(timer)
   pending = undefined
+  if (!message.success && requestedUsb && source !== 'usb') serial.disconnect()
   const successText = action === 'setDemo' ? (state.demo ? '데모 모드가 켜졌습니다.' : '실제 장치 보기로 전환했습니다.') : SUCCESS[action]
   feedback = message.success ? { action, text: successText, tone: 'live' } : {
     action,
@@ -328,11 +375,7 @@ function onMessage(message) {
     message.sessionId === state.sessionId && message.demo === state.demo) drawSample(message)
 }
 
-const connection = local ? connectLive(onConnection, onMessage) : null
-if (!connection) {
-  serverStatus = 'localOnly'
-  get('server-label').textContent = '로컬 주소 필요'
-}
+const connection = local ? connectLive(onConnection, onMessage) : createBrowserDemo(onMessage)
 
 function sendPairing(action, payload) {
   const requestId = nextRequestId++

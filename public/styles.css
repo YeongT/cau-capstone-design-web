@@ -421,6 +421,32 @@ dialog {
   box-shadow: 0 18px 52px rgb(4 10 16 / 48%);
 }
 .connection-dialog .dialog-header h2 { font-size: 20px; }
+.serial-monitor {
+  width: min(100% - 24px, 860px);
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 4vw, 22px);
+  overflow-y: auto;
+}
+.serial-monitor-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-block: 12px 9px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.serial-log {
+  height: min(55dvh, 430px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--plot);
+  font: 12px/1.6 ui-monospace, Consolas, monospace;
+  white-space: pre;
+}
 .calibration-dialog {
   width: min(100% - 28px, 480px);
   max-height: calc(100dvh - 28px);
