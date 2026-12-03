@@ -299,8 +299,8 @@ export function createConnectionSettings({ onSource, onConnectUsb, onDisconnectU
       mode.checked = mode.value === draftSource
       mode.disabled = saveState.switching
     }
-    usbPanel.inert = changed
-    wirelessPanel.inert = changed
+    usbPanel.hidden = changed || appliedSource !== 'usb'
+    wirelessPanel.hidden = changed || appliedSource !== 'wireless'
     const detail = offline ? '웹 서버가 연결되면 저장할 수 있습니다.' : '저장하면 선택한 연결 방식이 적용됩니다.'
     const message = saveState.switching ? '연결 방식을 바꾸는 중입니다.'
       : changed ? saveState.error ?? detail : ''
@@ -360,8 +360,6 @@ export function createConnectionSettings({ onSource, onConnectUsb, onDisconnectU
       const wired = source === 'usb'
       const wireless = source === 'wireless'
       get('connection-mode-label').textContent = wired ? '유선 USB' : wireless ? '무선 Wi-Fi' : '데모 모드'
-      usbPanel.hidden = !wired
-      wirelessPanel.hidden = !wireless
       pairing.setMode(wireless)
       if (syncDraft) resetDraft()
       else renderDraft()
